@@ -1,4 +1,4 @@
-# spec-sous
+# 🍳 spec-sous
 
 **Lightweight spec-driven development for AI coding agents.**
 Prep your stack, write phased specs, and let your sous cook.
@@ -18,7 +18,7 @@ Spec-driven development works. The tooling around it often doesn't.
 
 | The problem | What it looks like | What `spec-sous` does |
 |---|---|---|
-| **Too much ceremony** | A one-line feature produces a pile of plan, research, contract and task files | **One `spec.md` per feature**, with a fixed shape |
+| **Too much ceremony** | A one-line feature produces a pile of plan, research, contract and task files | **One spec file per feature**, with a fixed shape |
 | **Too much freedom** | Every run takes a different path, asks dozens of questions, and gives a different result | **Three commands, fixed templates, bounded questions** |
 | **Specs that rot** | Checklists live in one file, progress in another, decisions in nobody's head | **Checkboxes are the only state**, and decisions are logged where the work happens |
 
@@ -48,7 +48,7 @@ It scans your repo if one exists (brownfield), or interviews you in at most 5 qu
 - Checks the **size** of the request. Tiny changes get "just do it", not a spec.
 - Asks **at most 5 questions** in one batch, each with a recommended default. Reply `defaults` to accept them all.
 - A second round of 5 happens only for true blockers. There is never a third.
-- Writes one `specs/NNN-<name>/spec.md` made of **vertical-slice phases**, each with testable checkboxes and a "Done when" check.
+- Writes one `specs/NNN-<name>.md` made of **vertical-slice phases**, each with testable checkboxes and a "Done when" check.
 
 ### `/cook` 🔥 works the line
 
@@ -59,11 +59,15 @@ It scans your repo if one exists (brownfield), or interviews you in at most 5 qu
 /cook 003 all     # everything left
 ```
 
+- Works on a **`feature/<spec-name>` branch** and commits each finished phase (when the project is a git repo).
 - Implements the phase, runs tests, lint and typecheck, and **ticks the boxes as it goes**.
 - Logs important decisions in the spec as they happen.
+- At the end of the run it **pushes the branch and opens a pull request** with `gh`: a draft while phases remain, ready once the spec is done. If there's no remote or no `gh`, it keeps the commits and tells you what to run.
 - Promotes a decision to an **ADR** only when it is cross-cutting or hard to reverse.
 - Puts out-of-scope discoveries in **Follow-ups** instead of building them.
 - If the spec turns out to be wrong, it fixes the spec and says so. If the error is big, it stops and asks.
+
+It never pushes to your default branch, force-pushes, or merges. Add `--no-git` (for example `/cook 003 --no-git`) to skip branching, commits and the PR.
 
 ---
 
@@ -117,15 +121,17 @@ That is the whole setup.
   3. Invalidate existing sessions on reset? [yes]
 
 > defaults
-  Wrote specs/003-password-reset/spec.md
+  Wrote specs/003-password-reset.md
     Phase 1 · Request and send reset link   (4 tasks)
     Phase 2 · Reset form and token redeem   (5 tasks)
     Phase 3 · Rate limiting and session revoke (3 tasks)
   Next: /cook 003
 
 > /cook 003
-  Phase 1 done. 4/4 tasks, tests green, lint clean.
+  Branch feature/003-password-reset created from main.
+  Phase 1 done. 4/4 tasks, tests green, lint clean. Committed.
   Decisions logged: 1. ADRs created: 0.
+  Draft PR opened: https://github.com/acme/app/pull/42
   Next: /cook 003
 ```
 
@@ -173,7 +179,7 @@ Goal: a user can ask for a reset and receive a valid link.
 
 ## Decisions
 - [upfront] 30 minute expiry, per the interview.
-- [phase 1] Store a hash of the token, not the token itself. See [ADR-0004](../../docs/adr/0004-hash-reset-tokens.md).
+- [phase 1] Store a hash of the token, not the token itself. See [ADR-0004](../docs/adr/0004-hash-reset-tokens.md).
 
 ## Follow-ups
 - Login page has no "forgot password" link yet.
@@ -192,10 +198,8 @@ AGENTS.md                # points the agent at CONTEXT.md
 CONTEXT.md          # created and maintained by /prep
 docs/adr/                # created only when a decision earns an ADR
 specs/
-  001-feature-name/
-    spec.md              # spec, tasks, decisions and follow-ups in one file
-  002-another-feature/
-    spec.md
+  001-feature-name.md    # spec, tasks, decisions and follow-ups in one file
+  002-another-feature.md
 ```
 
 ---
@@ -204,7 +208,7 @@ specs/
 
 | | Decision log | ADR |
 |---|---|---|
-| **Lives in** | `spec.md` → *Decisions* | `docs/adr/NNNN-name.md` |
+| **Lives in** | The spec file → *Decisions* | `docs/adr/NNNN-name.md` |
 | **Scope** | This feature | The whole project |
 | **Written by** | `/spec` (upfront) and `/cook` (during work) | `/cook`, by promotion |
 | **Example** | "Debounce, not throttle" | "All auth goes through middleware X" |
@@ -221,7 +225,7 @@ A logged decision becomes an ADR only if it affects other features, is expensive
 4. **Vertical slices.** Every phase leaves the project working, so you can stop after any of them.
 5. **Checkboxes are the state.** No progress files, no hidden memory.
 6. **The spec tells the truth.** It always describes what was actually built.
-7. **Three commands, forever.** No `/plan`, `/tasks`, `/review`. Verification lives inside `/cook`.
+7. **One core path.** `/prep`, `/spec` and `/cook` are the whole workflow. Optional extras (such as syncing a spec to issue trackers) may plug in around it, but they stay off by default and never offer a second way to do the same job.
 
 ---
 
@@ -239,8 +243,11 @@ Yes. It is plain markdown. Edit assumptions, reorder tasks, add phases. `/cook` 
 **Can I resume after stopping mid-way?**
 Run `/cook <spec>` again. It picks up at the next phase with unchecked tasks.
 
-**Does it commit for me?**
-No. It never commits, pushes or opens PRs unless you ask.
+**Does it touch my git history?**
+Only in the `/cook` flow, and only if the project is a git repo. It creates a `feature/<spec-name>` branch, commits each finished phase, pushes that branch, and opens a PR (a draft until the spec is done). It never pushes to your default branch, force-pushes, or merges. Use `--no-git` to turn it all off, or list it under *Never* in `CONTEXT.md`.
+
+**Do I need the GitHub CLI?**
+Only for the pull request. Without `gh`, `/cook` still branches and commits, then tells you the branch to open a PR from.
 
 **Why "sous"?**
 A sous-chef keeps the kitchen running so the head chef (you) can focus on what to make. Same idea.
