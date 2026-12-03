@@ -1,0 +1,36 @@
+{
+  "name": "spec-sous",
+  "version": "0.1.0",
+  "description": "Lightweight spec-driven development for AI coding agents. Prep your stack, write phased specs, and let your sous cook.",
+  "bin": {
+    "spec-sous": "bin/cli.js"
+  },
+  "files": [
+    "bin",
+    ".agents/skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "spec-driven-development",
+    "sdd",
+    "ai",
+    "agents",
+    "claude-code",
+    "cursor",
+    "skills"
+  ],
+  "license": "MIT",
+  "author": "Thiago Moraes",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thiagomr/spec-sous.git"
+  },
+  "homepage": "https://github.com/thiagomr/spec-sous#readme",
+  "bugs": {
+    "url": "https://github.com/thiagomr/spec-sous/issues"
+  }
+}
