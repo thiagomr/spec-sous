@@ -50,27 +50,7 @@ jobs:
           node-version: 24
 
       - name: Run declared standard checks
-        shell: bash
-        run: |
-          node <<'NODE'
-          const { spawnSync } = require('node:child_process');
-          const { readFileSync } = require('node:fs');
-
-          const { scripts = {} } = JSON.parse(readFileSync('package.json', 'utf8'));
-          for (const name of ['test', 'lint', 'typecheck']) {
-            if (!scripts[name]) {
-              console.log(`::notice::npm run ${name} is not defined; skipping.`);
-              continue;
-            }
-
-            console.log(`Running npm run ${name}`);
-            const result = spawnSync('npm', ['run', name], { stdio: 'inherit' });
-            if (result.error) throw result.error;
-            if (result.status !== 0) {
-              process.exit(result.status ?? 1);
-            }
-          }
-          NODE
+        run: node .github/scripts/run-checks.js
 
       - name: Check JavaScript syntax and CLI
         run: |
@@ -84,143 +64,20 @@ jobs:
           RELEASE_BUMP: ${{ inputs.bump }}
           SOURCE_SHA: ${{ github.sha }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          node <<'NODE'
-          const { spawnSync } = require('node:child_process');
-          const { appendFileSync, readFileSync } = require('node:fs');
-
-          function run(command, args) {
-            const result = spawnSync(command, args, { encoding: 'utf8' });
-            if (result.error) throw result.error;
-            if (result.status !== 0) {
-              throw new Error(result.stderr.trim() || `${command} failed.`);
-            }
-            return result.stdout.trim();
-          }
-
-          function packageVersion(json) {
-            try {
-              return JSON.parse(json).version;
-            } catch {
-              throw new Error('Could not read package.json from the default branch.');
-            }
-          }
-
-          const bump = process.env.RELEASE_BUMP;
-          if (!['major', 'minor', 'patch'].includes(bump)) {
-            throw new Error(`Invalid version increment "${bump}". Choose major, minor, or patch.`);
-          }
-
-          const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-          if (typeof pkg.version !== 'string') {
-            throw new Error('package.json must declare a valid semver version.');
-          }
-          if (typeof pkg.name !== 'string' || !pkg.name) {
-            throw new Error('package.json must declare a package name.');
-          }
-          const baseVersion = pkg.version;
-          const result = spawnSync(
-            'npm',
-            ['version', bump, '--no-git-tag-version', '--ignore-scripts'],
-            { encoding: 'utf8' },
-          );
-          if (result.error) throw result.error;
-          if (result.status !== 0) {
-            throw new Error(`Invalid package.json version "${baseVersion}": ${result.stderr.trim()}`);
-          }
-          const version = result.stdout.trim().replace(/^v/, '');
-          if (!version) throw new Error('npm did not return a target version.');
-
-          const branchRef = `refs/remotes/origin/${process.env.DEFAULT_BRANCH}`;
-          run('git', [
-            'fetch',
-            '--no-tags',
-            'origin',
-            `refs/heads/${process.env.DEFAULT_BRANCH}:${branchRef}`,
-          ]);
-          run('git', ['merge-base', '--is-ancestor', process.env.SOURCE_SHA, branchRef]);
-          const branchCommit = run('git', ['rev-parse', branchRef]);
-          const branchPackage = run('git', ['show', `${branchRef}:package.json`]);
-          const branchVersion = packageVersion(branchPackage);
-          if (branchVersion !== baseVersion && branchVersion !== version) {
-            throw new Error(
-              `Version conflict: dispatch commit starts at ${baseVersion} and targets ${version}, ` +
-                `but the default branch is now at ${branchVersion}.`,
-            );
-          }
-          if (branchVersion === baseVersion && branchCommit !== process.env.SOURCE_SHA) {
-            throw new Error(
-              'The default branch advanced after dispatch; start a new release from its current commit.',
-            );
-          }
-
-          appendFileSync(process.env.GITHUB_OUTPUT, `base_version=${baseVersion}\n`);
-          appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\n`);
-          appendFileSync(process.env.GITHUB_OUTPUT, `package_name=${pkg.name}\n`);
-          console.log(`Validated ${baseVersion} -> ${version} (${bump}).`);
-          NODE
+        run: node .github/scripts/prepare-version.js
 
       - name: Validate package contents and create tarball
         id: package
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          npm pack --dry-run --json > "$RUNNER_TEMP/pack-dry-run.json"
-          node <<'NODE'
-          const { readFileSync, statSync } = require('node:fs');
-          const path = require('node:path');
-
-          const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-          const pack = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/pack-dry-run.json', 'utf8'))[0];
-          if (!Array.isArray(pkg.files) || pkg.files.length === 0) {
-            throw new Error('package.json must declare the expected published-content boundary in "files".');
-          }
-
-          const actual = new Set(pack.files.map((file) => file.path));
-          const implicit = new Set(['package.json', 'README', 'README.md', 'README.markdown', 'README.mdown',
-            'LICENSE', 'LICENCE', 'LICENSE.md', 'LICENCE.md', 'COPYING', 'CHANGELOG', 'CHANGES']);
-          for (const file of actual) {
-            const declared = pkg.files.some((entry) => {
-              const normalized = path.posix.normalize(entry.replace(/\/+$/, ''));
-              if (normalized.includes('*') || normalized.startsWith('../') || path.posix.isAbsolute(normalized)) {
-                throw new Error(`Unsupported or unsafe package.json files entry: ${entry}`);
-              }
-              return file === normalized || file.startsWith(`${normalized}/`);
-            });
-            if (!declared && !implicit.has(file)) {
-              throw new Error(`Unexpected package content outside package.json "files": ${file}`);
-            }
-          }
-
-          for (const entry of pkg.files) {
-            const stat = statSync(entry);
-            if (!stat.isFile() && !stat.isDirectory()) {
-              throw new Error(`Declared package content is not a file or directory: ${entry}`);
-            }
-            if (![...actual].some((file) => file === entry || file.startsWith(`${entry.replace(/\/+$/, '')}/`))) {
-              throw new Error(`Declared package content is absent from npm pack: ${entry}`);
-            }
-          }
-          console.log(`Validated ${actual.size} package files against package.json "files".`);
-          NODE
-
-          npm pack --json --ignore-scripts > "$RUNNER_TEMP/pack.json"
-          node <<'NODE'
-          const { appendFileSync, readFileSync } = require('node:fs');
-          const dryRun = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/pack-dry-run.json', 'utf8'))[0];
-          const packed = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/pack.json', 'utf8'))[0];
-          if (dryRun.integrity !== packed.integrity) {
-            throw new Error('The packed tarball integrity differs from the validated dry run.');
-          }
-          appendFileSync(process.env.GITHUB_OUTPUT, `integrity=${packed.integrity}\n`);
-          appendFileSync(process.env.GITHUB_OUTPUT, `tarball=${packed.filename}\n`);
-          NODE
+          PACK_DESTINATION: ${{ runner.temp }}
+        run: node .github/scripts/validate-package.js
 
       - name: Upload validated package
         uses: actions/upload-artifact@v4
         with:
           name: npm-release-package
-          path: ${{ steps.package.outputs.tarball }}
+          path: ${{ runner.temp }}/${{ steps.package.outputs.tarball }}
           if-no-files-found: error
           overwrite: true
 
@@ -240,9 +97,7 @@ jobs:
           node-version: 24
 
       - name: Ensure npm supports trusted publishing
-        run: |
-          npm install --global 'npm@^11.5.1'
-          node -e "const [major, minor, patch] = require('child_process').execSync('npm --version', {encoding:'utf8'}).trim().split('.').map(Number); if (major < 11 || (major === 11 && (minor < 5 || (minor === 5 && patch < 1)))) process.exit(1)"
+        run: npm install --global 'npm@^11.5.1'
 
       - name: Download validated package
         uses: actions/download-artifact@v4
@@ -256,33 +111,20 @@ jobs:
           PACKAGE_NAME: ${{ needs.validate.outputs.package_name }}
           VERSION: ${{ needs.validate.outputs.version }}
           EXPECTED_INTEGRITY: ${{ needs.validate.outputs.integrity }}
-          TARBALL: ${{ runner.temp }}/npm-release-package/${{ needs.validate.outputs.tarball }}
         run: |
-          node <<'NODE'
-          const { appendFileSync } = require('node:fs');
-          const { spawnSync } = require('node:child_process');
-
-          const result = spawnSync(
-            'npm',
-            ['view', `${process.env.PACKAGE_NAME}@${process.env.VERSION}`, 'dist.integrity', '--json'],
-            { encoding: 'utf8' },
-          );
-          if (result.error) throw result.error;
-          if (result.status === 0) {
-            const integrity = JSON.parse(result.stdout);
-            if (integrity !== process.env.EXPECTED_INTEGRITY) {
-              throw new Error(
-                `Version ${process.env.VERSION} already exists on npm with different integrity.`,
-              );
-            }
-            console.log(`Version ${process.env.VERSION} already matches; resuming without republishing.`);
-            appendFileSync(process.env.GITHUB_OUTPUT, 'publish=false\n');
-          } else if (/\bE404\b/.test(result.stderr)) {
-            appendFileSync(process.env.GITHUB_OUTPUT, 'publish=true\n');
-          } else {
-            throw new Error(`Could not check npm for the existing version: ${result.stderr.trim()}`);
-          }
-          NODE
+          if integrity="$(npm view "$PACKAGE_NAME@$VERSION" dist.integrity 2>"$RUNNER_TEMP/npm-view-error.txt")"; then
+            if [ "$integrity" != "$EXPECTED_INTEGRITY" ]; then
+              echo "::error::Version $VERSION already exists on npm with different integrity."
+              exit 1
+            fi
+            echo "Version $VERSION already matches; resuming without republishing."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          elif grep -q 'E404' "$RUNNER_TEMP/npm-view-error.txt"; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            cat "$RUNNER_TEMP/npm-view-error.txt"
+            exit 1
+          fi
 
       - name: Publish with npm trusted publishing
         if: steps.publish-check.outputs.publish == 'true'
