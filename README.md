@@ -264,7 +264,7 @@ Releases are started manually from **Actions → Release → Run workflow** on t
 
 Before the first release:
 
-1. On npm, open the `spec-sous` package's **Settings → Trusted publishing**, add a **GitHub Actions** publisher, and enter this repository (`thiagomr/spec-sous`) and workflow file (`.github/workflows/release.yml`). Do not configure or add an `NPM_TOKEN`.
+1. On npm, open the `spec-sous` package's **Settings → Trusted publishing**, add a **GitHub Actions** publisher, and enter organization/user `thiagomr`, repository `spec-sous`, and workflow filename `release.yml` (filename only, not `.github/workflows/release.yml`). Leave the environment blank, and allow direct `npm publish`. Do not configure or add an `NPM_TOKEN`.
 2. Allow the repository's GitHub Actions `GITHUB_TOKEN` to push the version-bump commit to the default branch. If branch protection or rulesets block that push, grant the Actions token an appropriate bypass or adjust the rules for this release workflow.
 
 ## License
