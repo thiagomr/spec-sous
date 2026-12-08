@@ -1,0 +1,225 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Semantic version increment
+        required: true
+        type: choice
+        options:
+          - major
+          - minor
+          - patch
+
+concurrency:
+  group: npm-release-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      base_version: ${{ steps.version.outputs.base_version }}
+      version: ${{ steps.version.outputs.version }}
+      integrity: ${{ steps.package.outputs.integrity }}
+      tarball: ${{ steps.package.outputs.tarball }}
+      package_name: ${{ steps.version.outputs.package_name }}
+    steps:
+      - name: Reject dispatches outside the default branch
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]; then
+            echo "::error::Releases must be dispatched from the default branch ($DEFAULT_BRANCH)."
+            exit 1
+          fi
+
+      - name: Check out dispatch commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Run declared standard checks
+        run: node .github/scripts/run-checks.js
+
+      - name: Check JavaScript syntax and CLI
+        run: |
+          node --check bin/cli.js
+          node bin/cli.js --help
+          node bin/cli.js --version
+
+      - name: Calculate target version and check branch version
+        id: version
+        env:
+          RELEASE_BUMP: ${{ inputs.bump }}
+          SOURCE_SHA: ${{ github.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: node .github/scripts/prepare-version.js
+
+      - name: Validate package contents and create tarball
+        id: package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          PACK_DESTINATION: ${{ runner.temp }}
+        run: node .github/scripts/validate-package.js
+
+      - name: Upload validated package
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-release-package
+          path: ${{ runner.temp }}/${{ steps.package.outputs.tarball }}
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    name: Publish to npm
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      version: ${{ needs.validate.outputs.version }}
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Ensure npm supports trusted publishing
+        run: npm install --global 'npm@^11.5.1'
+
+      - name: Download validated package
+        uses: actions/download-artifact@v4
+        with:
+          name: npm-release-package
+          path: ${{ runner.temp }}/npm-release-package
+
+      - name: Publish or verify existing npm version
+        id: publish-check
+        env:
+          PACKAGE_NAME: ${{ needs.validate.outputs.package_name }}
+          VERSION: ${{ needs.validate.outputs.version }}
+          EXPECTED_INTEGRITY: ${{ needs.validate.outputs.integrity }}
+        run: |
+          if integrity="$(npm view "$PACKAGE_NAME@$VERSION" dist.integrity 2>"$RUNNER_TEMP/npm-view-error.txt")"; then
+            if [ "$integrity" != "$EXPECTED_INTEGRITY" ]; then
+              echo "::error::Version $VERSION already exists on npm with different integrity."
+              exit 1
+            fi
+            echo "Version $VERSION already matches; resuming without republishing."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          elif grep -q 'E404' "$RUNNER_TEMP/npm-view-error.txt"; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            cat "$RUNNER_TEMP/npm-view-error.txt"
+            exit 1
+          fi
+
+      - name: Publish with npm trusted publishing
+        if: steps.publish-check.outputs.publish == 'true'
+        env:
+          PACKAGE_NAME: ${{ needs.validate.outputs.package_name }}
+          VERSION: ${{ needs.validate.outputs.version }}
+          EXPECTED_INTEGRITY: ${{ needs.validate.outputs.integrity }}
+          TARBALL: ${{ runner.temp }}/npm-release-package/${{ needs.validate.outputs.tarball }}
+        run: |
+          npm publish "$TARBALL" --provenance --registry=https://registry.npmjs.org/
+          ACTUAL_INTEGRITY=""
+          for attempt in 1 2 3 4 5; do
+            if ACTUAL_INTEGRITY="$(npm view "$PACKAGE_NAME@$VERSION" dist.integrity)"; then
+              break
+            fi
+            if [ "$attempt" -eq 5 ]; then
+              echo "::error::Could not verify the published npm integrity after five attempts."
+              exit 1
+            fi
+            sleep 3
+          done
+          if [ "$ACTUAL_INTEGRITY" != "$EXPECTED_INTEGRITY" ]; then
+            echo "::error::Published npm integrity differs from the validated package."
+            exit 1
+          fi
+        id: publish
+
+  finalize:
+    name: Finalize GitHub release
+    needs: [validate, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: Commit version bump, tag, and create GitHub Release
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          SOURCE_SHA: ${{ github.sha }}
+          BASE_VERSION: ${{ needs.validate.outputs.base_version }}
+          VERSION: ${{ needs.validate.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --tags origin "$DEFAULT_BRANCH"
+          git switch "$DEFAULT_BRANCH"
+          git pull --ff-only origin "$DEFAULT_BRANCH"
+
+          RELEASE_COMMIT=""
+          CURRENT_VERSION="$(node -p "require('./package.json').version")"
+          if [ "$CURRENT_VERSION" = "$VERSION" ]; then
+            RELEASE_COMMIT="$(git log -1 --format=%H --grep="^chore(release): v$VERSION$")"
+            if [ -z "$RELEASE_COMMIT" ]; then
+              echo "::error::The default branch has version $VERSION without the expected release commit."
+              exit 1
+            fi
+          elif [ "$CURRENT_VERSION" = "$BASE_VERSION" ]; then
+            if [ "$(git rev-parse HEAD)" != "$SOURCE_SHA" ]; then
+              echo "::error::The default branch advanced during the release; refusing to tag a different source commit."
+              exit 1
+            fi
+            npm version "$VERSION" --no-git-tag-version --ignore-scripts
+            git add package.json
+            git commit -m "chore(release): v$VERSION"
+            RELEASE_COMMIT="$(git rev-parse HEAD)"
+            git push origin "HEAD:refs/heads/$DEFAULT_BRANCH"
+          else
+            echo "::error::Version conflict: expected $BASE_VERSION or $VERSION on the default branch, found $CURRENT_VERSION."
+            exit 1
+          fi
+
+          TAG="v$VERSION"
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            TAG_COMMIT="$(git rev-parse "$TAG^{commit}")"
+            if [ "$TAG_COMMIT" != "$RELEASE_COMMIT" ]; then
+              echo "::error::Tag $TAG exists but does not point to the release version commit."
+              exit 1
+            fi
+          else
+            git tag -a "$TAG" "$RELEASE_COMMIT" -m "$TAG"
+            git push origin "refs/tags/$TAG"
+          fi
+
+          if gh release view "$TAG" --json tagName >/dev/null 2>"$RUNNER_TEMP/gh-release-error.txt"; then
+            echo "GitHub Release $TAG already exists; reusing it."
+          elif grep -qi "release not found" "$RUNNER_TEMP/gh-release-error.txt"; then
+            gh release create "$TAG" --target "$RELEASE_COMMIT" --generate-notes
+          else
+            cat "$RUNNER_TEMP/gh-release-error.txt"
+            exit 1
+          fi
