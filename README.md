@@ -258,6 +258,15 @@ A sous-chef keeps the kitchen running so the head chef (you) can focus on what t
 
 Issues and pull requests are welcome. The bar for a new feature is high: the project exists to stay small. If a change adds a new command or a new file type, explain what it removes in exchange.
 
+## Releasing to npm
+
+Releases are started manually from **Actions → Release → Run workflow** on the default branch. Choose a `major`, `minor`, or `patch` increment. The workflow checks the package, validates its contents, publishes with npm trusted publishing, then commits the version bump, creates the matching `vX.Y.Z` tag, and creates a GitHub Release. A rerun verifies an existing npm version against the validated package before resuming.
+
+Before the first release:
+
+1. On npm, open the `spec-sous` package's **Settings → Trusted publishing**, add a **GitHub Actions** publisher, and enter this repository (`thiagomr/spec-sous`) and workflow file (`.github/workflows/release.yml`). Do not configure or add an `NPM_TOKEN`.
+2. Allow the repository's GitHub Actions `GITHUB_TOKEN` to push the version-bump commit to the default branch. If branch protection or rulesets block that push, grant the Actions token an appropriate bypass or adjust the rules for this release workflow.
+
 ## License
 
 MIT. See `LICENSE`.
