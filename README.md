@@ -258,6 +258,24 @@ A sous-chef keeps the kitchen running so the head chef (you) can focus on what t
 
 Issues and pull requests are welcome. The bar for a new feature is high: the project exists to stay small. If a change adds a new command or a new file type, explain what it removes in exchange.
 
+## Releasing
+
+Releases are driven by stable `vX.Y.Z` tags. Update the version in `package.json` in a commit merged to `main` (for example, run `npm version patch --no-git-tag-version` in a release PR; use `minor` or `major` when appropriate). After it is merged, tag that commit and push the tag:
+
+```bash
+git switch main
+git pull --ff-only
+VERSION=$(node -p "require('./package.json').version")
+git tag -a "v$VERSION" -m "v$VERSION"
+git push origin "v$VERSION"
+```
+
+Pushing the tag starts `.github/workflows/release.yml`. It verifies that the tag matches `package.json`, runs the package and CLI checks, publishes the package to npm with provenance, then creates a GitHub Release with generated notes. Prerelease tags are rejected.
+
+Before the first release, configure npm Trusted Publishing for the `spec-sous` package: select GitHub Actions and set the repository owner to `thiagomr`, repository to `spec-sous`, and workflow filename to `release.yml`. Leave the environment unset. The workflow uses OIDC; no npm token or GitHub Actions npm secret is required. GitHub Actions must be allowed to create releases in the repository.
+
+If npm publishing succeeds but GitHub Release creation fails, use the Actions run to rerun only the failed **Create GitHub Release** job. If npm publishing fails, fix the reported issue and rerun the failed **Publish to npm** job. A tag/version mismatch must be corrected before starting a new release; do not reuse a mismatched tag.
+
 ## License
 
 MIT. See `LICENSE`.

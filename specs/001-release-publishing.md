@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: done
 created: 2026-12-08
 ---
 
@@ -41,10 +41,10 @@ Goal: pull requests and default-branch changes get automated checks for the CLI 
 ### Phase 2 · Publish tagged releases
 Goal: maintainers can publish a version by updating the package version and pushing its matching stable tag.
 
-- [ ] Add a tag-triggered GitHub Actions release workflow that rejects tags whose `vX.Y.Z` version does not match `package.json` and runs the package validation checks before publishing.
-- [ ] Configure the workflow with least-privilege GitHub permissions to create a GitHub Release with generated notes and publish the npm package using OIDC trusted publishing and provenance, with no long-lived npm token.
-- [ ] Document the version/tag procedure, release behavior, recovery/re-run guidance, and one-time npm trusted-publisher and GitHub repository setup in `README.md`.
-- [ ] Verify the workflow configuration and release instructions against a non-production test or dry-run path without publishing a real version.
+- [x] Add a tag-triggered GitHub Actions release workflow that rejects tags whose `vX.Y.Z` version does not match `package.json` and runs the package validation checks before publishing.
+- [x] Configure the workflow with least-privilege GitHub permissions to create a GitHub Release with generated notes and publish the npm package using OIDC trusted publishing and provenance, with no long-lived npm token.
+- [x] Document the version/tag procedure, release behavior, recovery/re-run guidance, and one-time npm trusted-publisher and GitHub repository setup in `README.md`.
+- [x] Verify the workflow configuration and release instructions against a non-production test or dry-run path without publishing a real version.
 
 **Done when:** a matching stable version tag produces a GitHub Release and an npm publication for the same version, while a mismatched tag is rejected before publication.
 
@@ -52,5 +52,6 @@ Goal: maintainers can publish a version by updating the package version and push
 - [upfront] Use maintainer-managed version bumps and `vX.Y.Z` tags rather than automated release PRs, as selected by the user.
 - [upfront] Use npm trusted publishing through OIDC instead of a stored npm token, as selected by the user.
 - [upfront] Publish stable versions only; prerelease publishing is out of scope, as selected by the user.
+- [phase 2] Publish to npm before creating the GitHub Release so a release page is not published when npm publishing fails; rerun the failed GitHub Release job independently if that final step fails.
 
 ## Follow-ups
