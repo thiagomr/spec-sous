@@ -1,6 +1,6 @@
 {
   "name": "spec-sous",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Lightweight spec-driven development for AI coding agents. Prep your stack, write phased specs, and let your sous cook.",
   "bin": {
     "spec-sous": "bin/cli.js"
