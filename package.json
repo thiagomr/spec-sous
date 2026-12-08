@@ -5,6 +5,9 @@
   "bin": {
     "spec-sous": "bin/cli.js"
   },
+  "scripts": {
+    "test": "node scripts/verify-package.cjs"
+  },
   "files": [
     "bin",
     ".agents/skills",
