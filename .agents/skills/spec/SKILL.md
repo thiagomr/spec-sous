@@ -10,7 +10,7 @@ Turn the user's input into **one file**: `specs/NNN-<slug>.md`. Plan only. Never
 ## Step 1 — Load context
 
 1. Read `CONTEXT.md` if it exists. If it does not, continue, and mention at the end that `/prep` would improve results.
-2. Skim `specs/` for existing specs related to this feature, so you extend rather than duplicate.
+2. List the filenames in `specs/` to identify possible matches. Read an existing spec only when its filename or an explicit reference makes it a plausible continuation or duplicate; do not load the contents of unrelated specs.
 3. Search the codebase for the areas the feature touches. Answers found here are never asked as questions.
 
 ## Step 2 — Size check

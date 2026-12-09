@@ -53,21 +53,24 @@ It scans your repo if one exists (brownfield), or interviews you in at most 5 qu
 ### `/cook` 🔥 works the line
 
 ```text
-/cook 003         # next unchecked phase, then stop
+/cook 003         # every remaining phase
 /cook 003 2       # Phase 2 only
 /cook 003 1-2     # Phases 1 to 2
 /cook 003 all     # everything left
+/cook 003 --git   # everything left, with branch/commits/push/PR
 ```
 
-- Works on a **`feature/<spec-name>` branch** and commits each finished phase (when the project is a git repo).
-- Implements the phase, runs tests, lint and typecheck, and **ticks the boxes as it goes**.
+- Runs every remaining phase by default; pass a phase or range to limit the run.
+- Uses only `CONTEXT.md`, the selected spec, and files directly needed by the active phase. Unrelated specs are not loaded.
+- Performs no git actions by default. Add `--git` to use a **`feature/<spec-name>` branch** and commit, push, and open a PR for the completed work.
+- Implements each selected phase, runs tests, lint and typecheck, and **ticks the boxes as it goes**.
 - Logs important decisions in the spec as they happen.
-- At the end of the run it **pushes the branch and opens a pull request** with `gh`: a draft while phases remain, ready once the spec is done. If there's no remote or no `gh`, it keeps the commits and tells you what to run.
+- With `--git`, it **pushes the branch and opens a pull request** with `gh`: a draft while phases remain, ready once the spec is done. If there's no remote or no `gh`, it keeps the commits and tells you what to run.
 - Promotes a decision to an **ADR** only when it is cross-cutting or hard to reverse.
 - Puts out-of-scope discoveries in **Follow-ups** instead of building them.
 - If the spec turns out to be wrong, it fixes the spec and says so. If the error is big, it stops and asks.
 
-It never pushes to your default branch, force-pushes, or merges. Add `--no-git` (for example `/cook 003 --no-git`) to skip branching, commits and the PR.
+It never pushes to your default branch, force-pushes, or merges. Git is opt-in with `--git`, and can also be forbidden by listing it under *Never* in `CONTEXT.md`.
 
 ---
 
@@ -128,11 +131,10 @@ That is the whole setup.
   Next: /cook 003
 
 > /cook 003
-  Branch feature/003-password-reset created from main.
-  Phase 1 done. 4/4 tasks, tests green, lint clean. Committed.
+  Phases 1–3 done. 12/12 tasks, tests green, lint clean.
   Decisions logged: 1. ADRs created: 0.
-  Draft PR opened: https://github.com/acme/app/pull/42
-  Next: /cook 003
+  Git: skipped (use --git to create a branch, commits and a PR).
+  Spec complete.
 ```
 
 ---
@@ -244,7 +246,7 @@ Yes. It is plain markdown. Edit assumptions, reorder tasks, add phases. `/cook` 
 Run `/cook <spec>` again. It picks up at the next phase with unchecked tasks.
 
 **Does it touch my git history?**
-Only in the `/cook` flow, and only if the project is a git repo. It creates a `feature/<spec-name>` branch, commits each finished phase, pushes that branch, and opens a PR (a draft until the spec is done). It never pushes to your default branch, force-pushes, or merges. Use `--no-git` to turn it all off, or list it under *Never* in `CONTEXT.md`.
+Not by default. Add `--git` to the `/cook` flow to create a `feature/<spec-name>` branch, commit each finished phase, push that branch, and open a PR (a draft until the spec is done). It never pushes to your default branch, force-pushes, or merges. Git can also be forbidden by listing it under *Never* in `CONTEXT.md`.
 
 **Do I need the GitHub CLI?**
 Only for the pull request. Without `gh`, `/cook` still branches and commits, then tells you the branch to open a PR from.

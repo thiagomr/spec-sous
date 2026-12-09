@@ -13,12 +13,12 @@ Implement `specs/NNN-<slug>.md`. The spec's checkboxes are the **only state**. T
 
 | Input | Meaning |
 |---|---|
-| `/cook 003` or `/cook password-reset` | Run the **next phase that has unchecked tasks**, then stop |
+| `/cook 003` or `/cook password-reset` | Run every remaining phase, in order |
 | `/cook 003 2` | Run Phase 2 only |
 | `/cook 003 1-2` | Run Phases 1 and 2, in order |
 | `/cook 003 all` | Run every remaining phase, in order |
 
-Add `--no-git` to any of these to skip branching, commits and the pull request (Step 3 and Step 7). Without it, git is used whenever the project is a git repository.
+Add `--git` to any of these to enable branching, commits, pushing and the pull request (Step 3 and Step 7). Without it, no git actions are performed.
 
 Resolve `<spec>` by number prefix or by slug match against the file names in `specs/`. If it is ambiguous or not found, list the available specs and ask. If no spec is given and only one spec has unchecked tasks, use it; otherwise ask.
 
@@ -27,12 +27,13 @@ If the requested phase is already fully checked, say so and ask whether to re-ve
 ## Step 2 — Load context
 
 1. Read `CONTEXT.md` (stack, commands, boundaries, conventions, glossary). Use its commands for tests, lint and typecheck. Respect **Boundaries**: do what is under *Always*, stop and ask for anything under *Ask first*, never do what is under *Never*.
-2. Read the whole spec file, not just the selected phase. Earlier phases and Decisions affect the current one.
-3. Run the test suite once before starting to get a baseline. If it is already failing, tell the user which tests fail and continue only with their go-ahead.
+2. Read the selected spec file. Use the selected phases, earlier Decisions, and task state to guide the run. Do not load unrelated specs unless the user explicitly asks for cross-spec comparison or the selected spec directly references one.
+3. Read only the files directly needed by the selected phase and its tasks. Do not preload the whole repository or broad historical context.
+4. Run the test suite once before starting to get a baseline. If it is already failing, tell the user which tests fail and continue only with their go-ahead.
 
 ## Step 3 — Git setup (branch)
 
-Skip this whole step, and the git parts of Step 7, when any of these is true: `--no-git` was passed, the directory is not a git repository (`git rev-parse --is-inside-work-tree` fails), or `CONTEXT.md` **Boundaries** forbid branches, commits or pull requests. Say which reason applied in the final summary.
+Skip this whole step, and the git parts of Step 7, unless `--git` was passed, the directory is not a git repository (`git rev-parse --is-inside-work-tree` fails), or `CONTEXT.md` **Boundaries** forbid branches, commits or pull requests. Say which reason applied in the final summary.
 
 Otherwise:
 
@@ -58,7 +59,7 @@ For every phase, in order:
 6. If a check fails, fix it. If you cannot fix it after a reasonable effort, leave the task unchecked, add a note under it (`<!-- blocked: reason -->`), and stop with a clear report.
 7. **Commit the phase** (git only, see Step 3). Stage the code, tests, the updated spec file, and any ADR or `CONTEXT.md` change from this phase, and make one commit. Follow the repository's existing commit style if the history shows one; otherwise use `feat(<slug>): phase N · <phase name>`. Do not commit a phase whose checks are failing.
 
-**Do not start the next phase** unless it was requested in Step 1.
+**Do not start a phase outside the selected range.** With no phase selector, the entire remaining spec is selected.
 
 ## Step 5 — Log decisions
 
@@ -134,7 +135,7 @@ Never silently diverge from the spec. The spec must always describe what was act
    - Follow-ups found.
    - **Context drift:** if the work changed or contradicted something in `CONTEXT.md` (a new command, folder, dependency or glossary term), list it and suggest `/prep`. Do not edit the file yourself.
    - Git: the branch, commits made, and the pull request link (or why one was not opened).
-   - The next step: `/cook <number>` for the next phase, or "spec complete".
+   - The next step: `/cook <number>` for the next remaining phase, or "spec complete".
 
 ## Rules
 
