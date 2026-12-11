@@ -4,11 +4,11 @@
 Prep your stack, write phased specs, and let your sous cook.
 
 ```text
-/prep   →   /spec   →   /cook
- mise        recipe      service
+/prep   →   /spec   →   /cook   →   /review
+ mise        recipe      service      taste
 ```
 
-Three slash commands. One file per feature. Zero ceremony.
+Four slash commands. One file per feature. Zero ceremony.
 
 ---
 
@@ -19,14 +19,14 @@ Spec-driven development works. The tooling around it often doesn't.
 | The problem | What it looks like | What `spec-sous` does |
 |---|---|---|
 | **Too much ceremony** | A one-line feature produces a pile of plan, research, contract and task files | **One spec file per feature**, with a fixed shape |
-| **Too much freedom** | Every run takes a different path, asks dozens of questions, and gives a different result | **Three commands, fixed templates, bounded questions** |
+| **Too much freedom** | Every run takes a different path, asks dozens of questions, and gives a different result | **Four commands, fixed templates, bounded questions** |
 | **Specs that rot** | Checklists live in one file, progress in another, decisions in nobody's head | **Checkboxes are the only state**, and decisions are logged where the work happens |
 
 The design rule behind all of it: *the fewer paths an agent can take, the more repeatable the result.*
 
 ---
 
-## The three commands
+## The four commands
 
 ### `/prep` 🔪 sets up the kitchen
 
@@ -72,6 +72,23 @@ It scans your repo if one exists (brownfield), or interviews you in at most 5 qu
 
 It never pushes to your default branch, force-pushes, or merges. Git is opt-in with `--git`, and can also be forbidden by listing it under *Never* in `AGENTS.md`.
 
+### `/review` 🍽️ tastes the dish
+
+```text
+/review                 # review the current local implementation
+/review 003             # review the implementation for a local spec
+/review #42             # review a PR in the current repository
+/review owner/repo#42  # review a PR in another repository
+```
+
+- Reviews `/cook` work against the spec, project instructions, implementation
+  diff, tests and relevant integration points.
+- Supports local worktrees and pull requests referenced by URL, number or
+  `owner/repo#number`.
+- Reports severity-ranked, actionable findings and verification results.
+- Is report-only by default. PR comments are an explicit opt-in after the
+  target and publication scope are confirmed.
+
 ---
 
 ## Install
@@ -82,7 +99,7 @@ From the root of your project:
 npx spec-sous install
 ```
 
-It detects which agent folders your project already has and installs the three skills there. No dependencies, nothing added to your `package.json`.
+It detects which agent folders your project already has and installs the four skills there. No dependencies, nothing added to your `package.json`.
 
 | Agent | Skills directory | Flag |
 |---|---|---|
@@ -135,6 +152,10 @@ That is the whole setup.
   Decisions logged: 1. ADRs created: 0.
   Git: skipped (use --git to create a branch, commits and a PR).
   Spec complete.
+
+> /review
+  Local implementation reviewed. No blocking findings.
+  Tests and lint green. Report only; no comments published.
 ```
 
 ---
@@ -196,6 +217,7 @@ Goal: a user can ask for a reset and receive a valid link.
   prep/SKILL.md
   spec/SKILL.md
   cook/SKILL.md
+  review/SKILL.md
 AGENTS.md                # project instructions and brief, created and maintained by /prep
 docs/adr/                # created only when a decision earns an ADR
 specs/
@@ -226,14 +248,14 @@ A logged decision becomes an ADR only if it affects other features, is expensive
 4. **Vertical slices.** Every phase leaves the project working, so you can stop after any of them.
 5. **Checkboxes are the state.** No progress files, no hidden memory.
 6. **The spec tells the truth.** It always describes what was actually built.
-7. **One core path.** `/prep`, `/spec` and `/cook` are the whole workflow. Optional extras (such as syncing a spec to issue trackers) may plug in around it, but they stay off by default and never offer a second way to do the same job.
+7. **One core path.** `/prep`, `/spec`, `/cook` and `/review` are the whole workflow. Optional extras (such as syncing a spec to issue trackers) may plug in around it, but they stay off by default and never offer a second way to do the same job.
 
 ---
 
 ## FAQ
 
 **Do I have to run `/prep` first?**
-No, but it helps. Without `AGENTS.md`, `/spec` and `/cook` still work, they just know less about your project and may ask more. Existing `CONTEXT.md` files are read as legacy context during migration, but new `/prep` runs maintain `AGENTS.md`.
+No, but it helps. Without `AGENTS.md`, `/spec`, `/cook` and `/review` still work, they just know less about your project and may ask more. Existing `CONTEXT.md` files are read as legacy context during migration, but new `/prep` runs maintain `AGENTS.md`.
 
 **What if my change is tiny?**
 `/spec` will tell you a spec is not needed. Just ask your agent directly.
@@ -243,6 +265,9 @@ Yes. It is plain markdown. Edit assumptions, reorder tasks, add phases. `/cook` 
 
 **Can I resume after stopping mid-way?**
 Run `/cook <spec>` again. It picks up at the next phase with unchecked tasks.
+
+**Can I review work from a pull request?**
+Yes. Run `/review #42`, `/review owner/repo#42`, or pass the pull request URL. Reviews are report-only unless you explicitly ask to publish comments.
 
 **Does it touch my git history?**
 Not by default. Add `--git` to the `/cook` flow to create a `feature/<spec-name>` branch, commit each finished phase, push that branch, and open a PR (a draft until the spec is done). It never pushes to your default branch, force-pushes, or merges. Git can also be forbidden by listing it under *Never* in `AGENTS.md`.
