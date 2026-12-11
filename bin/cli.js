@@ -18,7 +18,7 @@ const HELP = `spec-sous ${pkg.version}
 Lightweight spec-driven development for AI coding agents.
 
 Usage:
-  npx spec-sous init   [options]   Install the /prep, /spec and /cook skills
+  npx spec-sous init   [options]   Install the /prep, /spec, /cook and /review skills
   npx spec-sous update [options]   Overwrite installed skills with this version
 
 Options:
