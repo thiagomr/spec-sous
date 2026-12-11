@@ -26,14 +26,15 @@ If the requested phase is already fully checked, say so and ask whether to re-ve
 
 ## Step 2 — Load context
 
-1. Read `CONTEXT.md` (stack, commands, boundaries, conventions, glossary). Use its commands for tests, lint and typecheck. Respect **Boundaries**: do what is under *Always*, stop and ask for anything under *Ask first*, never do what is under *Never*.
-2. Read the selected spec file. Use the selected phases, earlier Decisions, and task state to guide the run. Do not load unrelated specs unless the user explicitly asks for cross-spec comparison or the selected spec directly references one.
-3. Read only the files directly needed by the selected phase and its tasks. Do not preload the whole repository or broad historical context.
-4. Run the test suite once before starting to get a baseline. If it is already failing, tell the user which tests fail and continue only with their go-ahead.
+1. Read `AGENTS.md` (instructions, project brief, commands, boundaries, conventions, glossary). Use its commands for tests, lint and typecheck. Respect **Boundaries**: do what is under *Always*, stop and ask for anything under *Ask first*, never do what is under *Never*.
+2. If `AGENTS.md` is absent but `CONTEXT.md` exists, read `CONTEXT.md` as legacy context and report that `/prep` should consolidate it.
+3. Read the selected spec file. Use the selected phases, earlier Decisions, and task state to guide the run. Do not load unrelated specs unless the user explicitly asks for cross-spec comparison or the selected spec directly references one.
+4. Read only the files directly needed by the selected phase and its tasks. Do not preload the whole repository or broad historical context.
+5. Run the test suite once before starting to get a baseline. If it is already failing, tell the user which tests fail and continue only with their go-ahead.
 
 ## Step 3 — Git setup (branch)
 
-Skip this whole step, and the git parts of Step 7, unless `--git` was passed, the directory is not a git repository (`git rev-parse --is-inside-work-tree` fails), or `CONTEXT.md` **Boundaries** forbid branches, commits or pull requests. Say which reason applied in the final summary.
+Skip this whole step, and the git parts of Step 7, unless `--git` was passed, the directory is not a git repository (`git rev-parse --is-inside-work-tree` fails), or `AGENTS.md` **Boundaries** forbid branches, commits or pull requests. Say which reason applied in the final summary.
 
 Otherwise:
 
@@ -55,9 +56,9 @@ For every phase, in order:
 2. **Write tests as specified.** If a task has no obvious test, add the smallest test that proves it works.
 3. **Stay in scope.** Do only what the tasks and Goals describe. If you spot something useful that is out of scope, do not build it. Add a line under **Follow-ups**.
 4. **Log decisions** (see Step 5) at the moment you make them.
-5. **Verify the phase.** Run the full test suite plus lint and typecheck if `CONTEXT.md` lists them. Then check the phase's **Done when** statement against reality: run the command or exercise the behavior if you can. Only mark the phase done if it holds.
+5. **Verify the phase.** Run the full test suite plus lint and typecheck if `AGENTS.md` lists them. Then check the phase's **Done when** statement against reality: run the command or exercise the behavior if you can. Only mark the phase done if it holds.
 6. If a check fails, fix it. If you cannot fix it after a reasonable effort, leave the task unchecked, add a note under it (`<!-- blocked: reason -->`), and stop with a clear report.
-7. **Commit the phase** (git only, see Step 3). Stage the code, tests, the updated spec file, and any ADR or `CONTEXT.md` change from this phase, and make one commit. Follow the repository's existing commit style if the history shows one; otherwise use `feat(<slug>): phase N · <phase name>`. Do not commit a phase whose checks are failing.
+7. **Commit the phase** (git only, see Step 3). Stage the code, tests, the updated spec file, and any ADR or `AGENTS.md` change from this phase, and make one commit. Follow the repository's existing commit style if the history shows one; otherwise use `feat(<slug>): phase N · <phase name>`. Do not commit a phase whose checks are failing.
 
 **Do not start a phase outside the selected range.** With no phase selector, the entire remaining spec is selected.
 
@@ -107,7 +108,7 @@ What was chosen.
 What gets easier, what gets harder, what to revisit.
 ```
 
-Then link it from the log entry (`… See [ADR-0004](../docs/adr/0004-slug.md).`) and append one line to the **Decisions** section of `CONTEXT.md`. That is the only edit `/cook` makes to `CONTEXT.md`.
+Then link it from the log entry (`… See [ADR-0004](../docs/adr/0004-slug.md).`) and append one line to the **Decisions** section of `AGENTS.md`. That is the only edit `/cook` makes to the managed project-brief section of `AGENTS.md`.
 
 ## Step 6 — Handle a wrong spec
 
@@ -133,7 +134,7 @@ Never silently diverge from the spec. The spec must always describe what was act
    - Test, lint and typecheck results.
    - Decisions logged, and any ADRs created.
    - Follow-ups found.
-   - **Context drift:** if the work changed or contradicted something in `CONTEXT.md` (a new command, folder, dependency or glossary term), list it and suggest `/prep`. Do not edit the file yourself.
+   - **Context drift:** if the work changed or contradicted something in `AGENTS.md` (a new command, folder, dependency or glossary term), list it and suggest `/prep`. Do not edit the file yourself.
    - Git: the branch, commits made, and the pull request link (or why one was not opened).
    - The next step: `/cook <number>` for the next remaining phase, or "spec complete".
 

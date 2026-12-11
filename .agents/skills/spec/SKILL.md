@@ -9,9 +9,10 @@ Turn the user's input into **one file**: `specs/NNN-<slug>.md`. Plan only. Never
 
 ## Step 1 — Load context
 
-1. Read `CONTEXT.md` if it exists. If it does not, continue, and mention at the end that `/prep` would improve results.
-2. List the filenames in `specs/` to identify possible matches. Read an existing spec only when its filename or an explicit reference makes it a plausible continuation or duplicate; do not load the contents of unrelated specs.
-3. Search the codebase for the areas the feature touches. Answers found here are never asked as questions.
+1. Read `AGENTS.md` if it exists. Treat its project brief and instructions as authoritative. If it does not, continue, and mention at the end that `/prep` would improve results.
+2. If `CONTEXT.md` exists but `AGENTS.md` does not, read it as legacy context and mention that `/prep` can consolidate it into `AGENTS.md`.
+3. List the filenames in `specs/` to identify possible matches. Read an existing spec only when its filename or an explicit reference makes it a plausible continuation or duplicate; do not load the contents of unrelated specs.
+4. Search the codebase for the areas the feature touches. Answers found here are never asked as questions.
 
 ## Step 2 — Size check
 
@@ -28,7 +29,7 @@ Classify the request:
 
 Rules, in order of importance:
 
-1. **Ask only what you cannot answer** from `CONTEXT.md`, the code, or the user's input.
+1. **Ask only what you cannot answer** from `AGENTS.md`, legacy `CONTEXT.md`, the code, or the user's input.
 2. **Maximum 5 questions**, sent in **one message**, numbered.
 3. **Every question has a recommended default** in the form `Default: …`. Tell the user they can reply "defaults" to accept all.
 4. Prefer questions that change scope, data shape, or user-visible behavior. Skip naming, styling and other things that can be an assumption.
@@ -122,5 +123,5 @@ Then stop.
 
 - One file per spec. No separate plan, research, data-model or contracts files.
 - Do not create ADRs here. Upfront decisions go in the spec's **Decisions** section tagged `[upfront]`. `/cook` decides if any get promoted.
-- Do not edit `CONTEXT.md` here. If you see it is wrong, say so in the report.
+- Do not edit `AGENTS.md` or `CONTEXT.md` here. If either is wrong, say so in the report.
 - Do not implement. If the user asks for implementation, tell them to run `/cook`.

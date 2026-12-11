@@ -30,7 +30,7 @@ The design rule behind all of it: *the fewer paths an agent can take, the more r
 
 ### `/prep` 🔪 sets up the kitchen
 
-Creates (or updates) a short `CONTEXT.md` that every later run reads first:
+Creates (or updates) a concise `AGENTS.md` project brief that every later run reads first:
 
 - Stack and the exact commands to build, test and lint
 - Folder structure and conventions
@@ -61,7 +61,7 @@ It scans your repo if one exists (brownfield), or interviews you in at most 5 qu
 ```
 
 - Runs every remaining phase by default; pass a phase or range to limit the run.
-- Uses only `CONTEXT.md`, the selected spec, and files directly needed by the active phase. Unrelated specs are not loaded.
+- Uses only `AGENTS.md`, the selected spec, and files directly needed by the active phase. Unrelated specs are not loaded.
 - Performs no git actions by default. Add `--git` to use a **`feature/<spec-name>` branch** and commit, push, and open a PR for the completed work.
 - Implements each selected phase, runs tests, lint and typecheck, and **ticks the boxes as it goes**.
 - Logs important decisions in the spec as they happen.
@@ -70,7 +70,7 @@ It scans your repo if one exists (brownfield), or interviews you in at most 5 qu
 - Puts out-of-scope discoveries in **Follow-ups** instead of building them.
 - If the spec turns out to be wrong, it fixes the spec and says so. If the error is big, it stops and asks.
 
-It never pushes to your default branch, force-pushes, or merges. Git is opt-in with `--git`, and can also be forbidden by listing it under *Never* in `CONTEXT.md`.
+It never pushes to your default branch, force-pushes, or merges. Git is opt-in with `--git`, and can also be forbidden by listing it under *Never* in `AGENTS.md`.
 
 ---
 
@@ -115,7 +115,7 @@ That is the whole setup.
 ```text
 > /prep
   Scanned repo. Found Next.js + Postgres + Vitest.
-  Wrote CONTEXT.md (96 lines). Added a pointer in AGENTS.md.
+  Wrote AGENTS.md project brief (96 lines).
 
 > /spec add password reset by email
   3 questions (defaults in brackets):
@@ -196,8 +196,7 @@ Goal: a user can ask for a reset and receive a valid link.
   prep/SKILL.md
   spec/SKILL.md
   cook/SKILL.md
-AGENTS.md                # points the agent at CONTEXT.md
-CONTEXT.md          # created and maintained by /prep
+AGENTS.md                # project instructions and brief, created and maintained by /prep
 docs/adr/                # created only when a decision earns an ADR
 specs/
   001-feature-name.md    # spec, tasks, decisions and follow-ups in one file
@@ -234,7 +233,7 @@ A logged decision becomes an ADR only if it affects other features, is expensive
 ## FAQ
 
 **Do I have to run `/prep` first?**
-No, but it helps. Without `CONTEXT.md`, `/spec` and `/cook` still work, they just know less about your project and may ask more.
+No, but it helps. Without `AGENTS.md`, `/spec` and `/cook` still work, they just know less about your project and may ask more. Existing `CONTEXT.md` files are read as legacy context during migration, but new `/prep` runs maintain `AGENTS.md`.
 
 **What if my change is tiny?**
 `/spec` will tell you a spec is not needed. Just ask your agent directly.
@@ -246,7 +245,7 @@ Yes. It is plain markdown. Edit assumptions, reorder tasks, add phases. `/cook` 
 Run `/cook <spec>` again. It picks up at the next phase with unchecked tasks.
 
 **Does it touch my git history?**
-Not by default. Add `--git` to the `/cook` flow to create a `feature/<spec-name>` branch, commit each finished phase, push that branch, and open a PR (a draft until the spec is done). It never pushes to your default branch, force-pushes, or merges. Git can also be forbidden by listing it under *Never* in `CONTEXT.md`.
+Not by default. Add `--git` to the `/cook` flow to create a `feature/<spec-name>` branch, commit each finished phase, push that branch, and open a PR (a draft until the spec is done). It never pushes to your default branch, force-pushes, or merges. Git can also be forbidden by listing it under *Never* in `AGENTS.md`.
 
 **Do I need the GitHub CLI?**
 Only for the pull request. Without `gh`, `/cook` still branches and commits, then tells you the branch to open a PR from.

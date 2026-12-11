@@ -1,55 +1,61 @@
 ---
 name: prep
-description: Create or update CONTEXT.md, the short project briefing with stack, commands, boundaries and domain glossary. Use when the user runs /prep, wants to set up or document the project's stack, conventions or glossary, or when CONTEXT.md is missing or outdated. Works for new (greenfield) and existing (brownfield) projects.
+description: Create or update AGENTS.md with a concise, verified project brief, agent boundaries and workflow conventions. Use when the user runs /prep or wants to document the project's stack, commands or conventions.
 ---
 
 # /prep — set up the kitchen
 
-Produce one file, `CONTEXT.md` at the repo root, that every later `/spec` and `/cook` run reads first. Keep it **under 150 lines**. If it grows past that, cut; do not split into more files.
+Produce or update `AGENTS.md` at the repository root. This is the canonical
+project brief for `/spec` and `/cook`, and should stay useful to an agent
+working in the repository. Keep the generated project-brief section under 150
+lines; do not create a separate `CONTEXT.md`.
 
-## Step 1 — Pick the mode
+## Step 1 — Gather facts
 
-| Situation | Mode |
-|---|---|
-| `CONTEXT.md` exists | **update** |
-| No file, repo has source code or a manifest (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, etc.) | **brownfield** |
-| No file, repo is empty or near empty | **greenfield** |
+Scan the manifest(s), lockfiles, README, CI config, top-level structure, test
+setup, and linter/formatter config. Look at representative source files when
+they exist to learn conventions and naming. Extract only facts that are
+verified in the repository.
 
-## Step 2 — Gather facts
+Find the exact commands for install, dev, build, test (all and single file),
+lint, and typecheck. Verify each command exists in a script or config. Never
+invent one. Omit commands that do not exist.
 
-**Brownfield / update: scan first, ask later.**
-Read the manifest(s), lockfiles, README, CI config, top-level folder structure, test setup, and linter/formatter config. Look at 3–5 representative source files to learn conventions and naming. Extract the domain vocabulary from type names, table names, routes and module names.
+## Step 2 — Update AGENTS.md safely
 
-Then find the exact commands for: install, dev, build, test (all and single file), lint, typecheck. Verify each command exists in a script or config. Never invent one.
+If `AGENTS.md` exists, preserve its existing instructions and user-authored
+sections. Update only the managed project-brief section. If it does not exist,
+create it with the managed section below.
 
-**Greenfield: interview.**
-Ask at most 5 questions in a single batch. Each question includes a recommended default so the user can answer "defaults". Cover only: what the product does, language/framework, datastore, how it is deployed or run, and test approach. Everything else becomes an assumption.
-
-**Update mode:**
-Compare the file against what the scan finds. Report drift as a short list (stale commands, new modules, removed deps, new terms). Change only what drifted. Do not rewrite sections that are still accurate.
-
-## Step 3 — Confirm before writing
-
-Show the user a compact draft summary: stack, commands, boundaries, and the glossary terms you inferred. Ask them to correct anything wrong. Then write the file. Skip this confirmation only in update mode when the changes are purely mechanical (for example a renamed script).
-
-## Step 4 — Write CONTEXT.md
-
-Use exactly this structure and these headings:
+Use this marker pair so future runs can update only generated content:
 
 ```markdown
-# Project context
+<!-- spec-sous:project-brief:start -->
+...
+<!-- spec-sous:project-brief:end -->
+```
 
-## Overview
-One paragraph: what this project is and who uses it.
+If an existing `CONTEXT.md` is present, read it as legacy input when useful,
+but do not create, delete, or silently migrate it. Report that `AGENTS.md` is
+now canonical and that the legacy file may need manual consolidation.
 
-## Stack
+Use this structure inside the managed section. Omit headings with no verified
+and useful content rather than filling them with placeholders:
+
+```markdown
+## Project brief
+
+### Overview
+What this project is and who uses it.
+
+### Stack
 - Language / runtime:
 - Framework:
 - Datastore:
 - Key libraries:
 - Hosting / deploy:
 
-## Commands
+### Commands
 | Task | Command |
 |---|---|
 | Install | |
@@ -60,44 +66,39 @@ One paragraph: what this project is and who uses it.
 | Lint | |
 | Typecheck | |
 
-## Structure
-Short annotated tree of the top two levels. One line per folder.
+### Structure
+Short annotated tree of the top two levels.
 
-## Conventions
-- Naming, file layout, error handling, testing style. Bullet points, only things not obvious from the code.
+### Conventions
+- Only conventions that are not obvious from the code.
 
-## Boundaries
+### Boundaries
 **Always:** things the agent should do without asking.
-**Ask first:** things that need confirmation (new dependency, schema change, public API change).
-**Never:** things the agent must not do (edit generated files, touch secrets, commit to main).
+**Ask first:** things that need confirmation.
+**Never:** things the agent must not do.
 
-## Glossary
+### Glossary
 | Term | Meaning | Not to be confused with |
 |---|---|---|
 
-## Decisions
-Index of ADRs in `docs/adr/`, one line each. Empty until the first ADR exists.
+### Decisions
+Index of ADRs in `docs/adr/`, one line each.
 ```
 
-Glossary rules:
-- Use the names that appear in the code. If code and the team's language differ, list both and mark which one the code uses.
-- Include only terms specific to this domain. Skip generic words like "user" unless they have a special meaning here.
-- Mark inferred entries with `(inferred)` until the user has confirmed them.
+Mark inferred glossary entries with `(inferred)` until the user confirms them.
+Keep boundaries factual; do not invent project policy. For this repository,
+include the workflow rule that specs live in `specs/` when that directory is
+used by the project.
 
-## Step 5 — Make agents load it
+## Step 3 — Report
 
-Check `AGENTS.md` and `CLAUDE.md` at the repo root. If neither references `CONTEXT.md`, add this line to the one that exists (prefer `AGENTS.md`; create it if neither exists):
-
-```markdown
-Read `CONTEXT.md` before planning or implementing anything. Specs live in `specs/`.
-```
-
-## Step 6 — Report
-
-Print: the mode used, the file path, the line count, and a short list of assumptions the user should double-check. Then stop. Do not start a spec.
+Print the path, whether `AGENTS.md` was created or updated, the generated
+project-brief line count, and assumptions or legacy files the user should
+double-check. Do not start a spec.
 
 ## Rules
 
-- One file only. Do not create `docs/` folders, diagrams or extra markdown here.
-- Be factual. No marketing language, no aspirational design. Describe what is, or what the user decided for greenfield.
-- When unsure about a fact, leave it out and list it under the report's "double-check" list. Do not guess.
+- One canonical brief: `AGENTS.md`.
+- Do not create `CONTEXT.md`, `docs/`, diagrams, or extra planning files.
+- Be factual. When unsure, leave the fact out and list it in the report.
+- Do not overwrite existing agent instructions outside the managed section.
